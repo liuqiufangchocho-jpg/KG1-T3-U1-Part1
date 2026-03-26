@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Al Zawra'a KG 1 - Chinese Learning</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0fdf4; /* Light spring green */
+            overflow-x: hidden;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        /* Custom Animations */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 20px rgba(236, 72, 153, 0); }
+            100% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(236, 72, 153, 0); }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px) rotate(-5deg); }
+            75% { transform: translateX(10px) rotate(5deg); }
+        }
+
+        @keyframes pop-up {
+            0% { transform: translateY(100%); opacity: 0; }
+            50% { transform: translateY(-10%); opacity: 1; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .anim-pulse { animation: pulse-ring 2s infinite; }
+        .anim-shake { animation: shake 0.4s ease-in-out; }
+        .anim-pop { animation: pop-up 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        
+        .hole-mask {
+            clip-path: ellipse(50% 40% at 50% 60%);
+        }
+
+        /* Spring visual elements */
+        .spring-card {
+            background: white;
+            border: 4px solid #bbf7d0;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border-radius: 2rem;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #86efac; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Data ---
+        const studentData = {
+            "KG1-1": ["AHMED ABDULLA AHMED BINDARWESH ALSUWAIDI", "AHMED WALID AHMAD GHULOOM ALBASTAKI", "ALI HAMDAN ALI MOHAMMAD MAHDI", "ALREEM SAEED OBAID ALCHAW ALSUWAIDI", "AMNA MOHAMMED GHULOOM DARWEESH ALBLOOSHI", "AMNA SAIF SAEED ALI ALSHAMSI", "ATHBAH ABDULLAH SAEED MOHAMMED ALHEMYARI", "AYSHA MAJED ABDULKARIM YOUSSEF ABDALLAH", "FATIMA MAJED ABDULKARIM YOUSSEF ABDALLAH", "GHAITH KHALED MOHAMMED ABDULAZIZ ALMANSOORI", "HADEF ABDULAZIZ ALI BINHATEM ALBLOOSHI", "HAMDAH IBRAHIM ALI ALHAMLI ALSHAMSI", "HAZZA HUSSEIN KHALIFA BINHAZEEM ALSUWAIDI", "HUMAID MATAAR SALEH ABDULLA BOGRIDHA", "MEERA HESHAM KHALIFA JUMA ALHOSANI", "MOHAMED ALI RASHED ALI ALAWADHI", "MOHAMED MOUSA ABBAS MOUSA ALRAEESI", "OSHA AHMED SULTAN OMRAN ALNUAIMI", "RAKAN ABDALLA SALEH MOHAMED ALMARZOOQI", "SAOUD AMMAR ABD AHMED ALSHEHHI", "SHAIKHA SULTAN RASHED ALHUMAIDI ALSHEHHI", "SHAMSA MOHAMMED ABDULLA IBRAHIM ALSUQATRI", "WAAD SULTAN RUBAYEA HAREB ALKUWAITI"],
+            "KG1-2": ["ABDULLA MOHAMMED OBAID MOHAMMED ALMATROOSHI", "AHMED ADEL AHMED EISSA ALSEQETRI", "AHMED EBRAHIM MOHAMMED EBRAHIM HOWAIG", "ALIA WALEED AWADH ALSARRAJ ALYAFEI", "AMHAR ABDALLA HASSAN ALMALIKI ALHAMMADI", "FATIMA FAISAL ALI MOHAMMED HASSAN", "FATIMA RASHED HUMAID BINHUDHAIBA AL-ALI", "HAMAD MARWAN MOHAMED ABDULLA ALMARZOOQI", "HAMAD SALEM MAHMOOD HUSSAIN ALRAEESI", "HOOR ASHOOR RABEEA YAQOOT ALNUAIMI", "HUMAID MAJED ALI MAJED ALSHAMSI", "MARIAM ABDUL HALIM", "MARIAM SULTAN MOHAMMED BINHAZEEM ALSUWAIDI", "MARYAM SAIF SAAD ABBAS SULAIMAN", "MOHAMED ABBAS SAAD ABBAS SULAIMAN", "MOHAMMED AHMED MUSAD HUSSEIN QAYED", "RASHED ABDULLA RASHED ALASRI ALMATROOSHI", "ROUDHA JASEM ALI BINSHAKER ALBLOOSHI", "SALAMA ABDULLA ALI SAAD ALSEQETRI", "SAQR ABDULLA KHAMIS SAEED ALSAADI", "SAUD MOHAMMED AHMED HUMAID ALHAMMADI", "SHAHD KHAMIS IBRAHIM ALI ALHAMMADI", "SHAMAA ABDULLA MOHAMED HADID ALMAHRI"],
+            "KG1-3": ["ABDULAZIZ EISSA ABDULLA SALEM ALNUAIMI", "ABDULLAH SALEM SAAD MOHAMMED ALSEQETRI", "AISHA ABDULLA ALI SALEM ALBLOOSHI", "FAHAD SULTAN SALIM SULTAN ALSHAMSI", "FLOOS ABDULLAH SALEH ABDULLAH BOGRIDHA", "HALA AHMED MOHAMMED ABDULRAZZAQ ALAWADHI", "HAMDAN HUMAID SAIF BAGHASH ALSHUWEIHI", "HESSA SULAIMAN TRAIHEN ABDULLA ALSEQETRI", "HOOR ALI EISSA ALI ALMAHRI", "HUMAID SALMEEN HAMAD MOHAMMED ALMAHRI", "KHADIJA MOHAMMED OMAR HUSSAIN ALMAHRI", "MAHRA ESAM JAWHAR SALMEEN ALKHATERI", "MANEA SAEED SALEH ALDOULAH ALMAHRI", "MARIA ABDULLAH IJAZ", "MAYED ABDALLA MUBARAK ALMUROUSHID ALSUBOUSI", "MEERA ALI KAREEM ALMANDOOS ALBLOOSHI", "MESK OMAR SALIM MUBARAK BINALYAN", "MUBARAK HASSAN MOHAMMED ABDULLA ALMARZOOQI", "RASHID SALEH ABDULLA ALI ALMARZOOQI", "SAEED ABDULRAHMAN MOHAMMED ABDULRAHMAN ALABDOULI", "SAEED KHALIFA MUBARAK BINHAZEEM ALSUWAIDI", "SAIF ABDULRAHMAN MOHAMMED ABDULRAHMAN ALABDOULI", "SHAMMA ABDULAZIZ KHALFAN ABDULLA ALSHAMSI", "SHEIKHA AMER ABDULRAHMAN MOHAMMED ALHOSANI"],
+            "KG1-4": ["ABDULLA YOUNES ALI YOUSEF ABDULLA", "AHMED JUBRAN NASSER BINJUBRAN ALSUWAIDI", "ALI SULTAN ALI ALJALLAF ALMHEIRI", "ALMAHA ABDULRAHMAN ALI IBRAHIM ALBLOOSHI", "AMNA MOHAMMED OBAID HUMAID ALMUSAIEBI", "BADR SAEED MOHAMMED ABDULLA ALMARZOOQI", "DANA AYMAN AHMED MOHAMMED BAHLOOQ", "FATIMA KHALED OBAID KHAMIS ALRAYSSI", "HAMDAN AHMED ABDULLA AHMED ALMARZOOQI", "HESSA MOHAMMED KHALOF SALEH BOGRIDI", "HIND OMAR YOUSIF AHMED ALKHEMEIRI", "MAIID NABHAN MOHAMMED ABDULLA AL RAUSHADI", "MAJID SAEED HUMOOD SAEED HASSAN", "MAKTOUM MOHAMMED ABDULRAHMAN MOHAMMED ALMAAZMI", "MARIAM AHMED SAEED HASSAN ALMAHRI", "MARIAM NASSER ALI BINHAZEEM ALSUWAIDI", "MEERA MOHAMED ALI SOHAIL ALZAHMI", "NASER MOHAMMED ZAKARYA BIN HAZEEM ALSUWAIDI", "NOORA SALEH OMAR ALI ALSHIMMARI", "ROWIAH ABDULLATIF MOHAMED ABDULLA ALMANSOORI", "SAIF MOHAMMED OTHMAN MOHAMMED ISMAIL", "SALAMA ABDULLA DARWISH ALI ABDULLA", "SULTAN ABDULLA MOHAMED MOURAD ALBLOOSHI"],
+            "KG1-5": ["ABDULLAH FAISAL I ALQATARI", "AISHA MOHAMMED YOUSEF NASSER ALNUAIMI", "ALYA AAMER THANI AAMER ALMAHRI", "DHABIA EID AMAN ALASHAR ALSUWAIDI", "FARAH AHMED ABDALLA YOUSIF AL-ALI", "FATIMA KHALED OBAID ALREZZI ALSHAMSI", "GHAITH HAMAD ABDULRAHIM AHMED ALSHAER", "GHAYA IBRAHIM SALEM MUBARAK SAEED", "HAMDAN ABDULLAH TAHSEEN AL KAABI", "KHALED ABDULLA ALI ABDULLA ALSAEEDI", "KHALIFA MOHAMED ABDULQADIR ISMAIL ANWAHI", "MAITHA SALEM MOHAMMED BINAYYAF ALSHAMSI", "MOHAMMED BADER MOHAMMED ABDULRAHMAN ALSAEEDI", "NOURA YOUSUF OBAID ALSHAIKH ALKETBI", "RASHID AMMAR ABDULRAHEEM ABDULLA ALSAEEDI", "SHAIKHA AMMAR ABDULRAHEEM ABDULLA ALSAEEDI", "SUOD FAISAL QAYED MURAD ALRAEESI", "TAHNOON ALI SALEM AMER SAEED", "TAHNOUN IBRAHIM ABDULRAHMAN MOHAMAD ABBAS", "WED ZAAL ALI BINZAAL ALDHAHERI"]
+        };
+
+        const WORDS = [
+            { id: 'school', emoji: '🏫', hanzi: '学校', pinyin: 'xué xiào', en: 'School', ar: 'مدرسة' },
+            { id: 'home', emoji: '🏠', hanzi: '家', pinyin: 'jiā', en: 'Home', ar: 'منزل' }
+        ];
+
+        // --- Helpers ---
+        const speakText = (text) => {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Cancel ongoing
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 0.25; // As requested
+                window.speechSynthesis.speak(utterance);
+            }
+        };
+
+        const playBeep = () => {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(300, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.2);
+            } catch(e) { console.log("Audio not supported"); }
+        };
+
+        // Play a triumphant success fanfare sound (played once at completion)
+        const playCheerSound = () => {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioContext();
+                
+                const playTone = (freq, type, startTime, duration) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, startTime);
+                    gain.gain.setValueAtTime(0, startTime);
+                    gain.gain.linearRampToValueAtTime(0.15, startTime + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+                    osc.start(startTime);
+                    osc.stop(startTime + duration);
+                };
+
+                const now = ctx.currentTime;
+                // C Major arpeggio fanfare
+                playTone(261.63, 'square', now, 0.2);       // C4
+                playTone(329.63, 'square', now + 0.15, 0.2); // E4
+                playTone(392.00, 'square', now + 0.30, 0.2); // G4
+                playTone(523.25, 'square', now + 0.45, 0.8); // C5
+                playTone(392.00, 'triangle', now + 0.45, 0.8); // G4 layered
+                
+            } catch(e) { console.log("Audio not supported"); }
+        };
+
+        // --- Components ---
+
+        // 1. Initial Screen
+        const LoginScreen = ({ onStart }) => {
+            const [selClass, setSelClass] = useState("");
+            const [selName, setSelName] = useState("");
+
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen p-4 text-center">
+                    <h1 className="text-5xl md:text-6xl font-black text-green-700 mb-12 drop-shadow-md">
+                        Al Zawra’a KG1 T3 U1 Part1
+                    </h1>
+                    
+                    <div className="spring-card p-8 w-full max-w-md bg-white/90 backdrop-blur">
+                        <div className="mb-6 text-left">
+                            <label className="block text-xl font-bold text-gray-700 mb-2">
+                                Class: <span className="text-gray-400 text-sm ml-1">(الفصل)</span>
+                            </label>
+                            <select 
+                                className="w-full p-4 rounded-xl border-2 border-green-200 bg-green-50 text-xl focus:outline-none focus:border-green-500 transition-colors"
+                                value={selClass}
+                                onChange={(e) => { setSelClass(e.target.value); setSelName(""); }}
+                            >
+                                <option value="" disabled>Select Class...</option>
+                                {Object.keys(studentData).map(c => (
+                                    <option key={c} value={c}>{c}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="mb-8 text-left">
+                            <label className="block text-xl font-bold text-gray-700 mb-2">
+                                Name: <span className="text-gray-400 text-sm ml-1">(الاسم)</span>
+                            </label>
+                            <select 
+                                className="w-full p-4 rounded-xl border-2 border-green-200 bg-green-50 text-xl focus:outline-none focus:border-green-500 transition-colors disabled:opacity-50"
+                                value={selName}
+                                onChange={(e) => setSelName(e.target.value)}
+                                disabled={!selClass}
+                            >
+                                <option value="" disabled>Select Name...</option>
+                                {selClass && studentData[selClass].map(n => (
+                                    <option key={n} value={n}>{n}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {selClass && selName && (
+                            <button 
+                                onClick={() => onStart(selClass, selName)}
+                                className="text-6xl hover:scale-110 transition-transform cursor-pointer anim-pop"
+                            >
+                                👉
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // 2. Level 1: Read Aloud
+        const LevelOne = ({ onComplete }) => {
+            const [selectedWord, setSelectedWord] = useState(null);
+            const [isRecording, setIsRecording] = useState(false);
+            const [recordedAudio, setRecordedAudio] = useState({}); // { wordId: objectURL }
+            const [completedWords, setCompletedWords] = useState({ school: false, home: false });
+            
+            const mediaRecorder = useRef(null);
+            const audioChunks = useRef([]);
+            const streamRef = useRef(null); // Keep persistent stream to avoid multiple permission prompts
+
+            const handleCardClick = (word) => {
+                setSelectedWord(word);
+                speakText(word.hanzi);
+            };
+
+            const startRecording = async () => {
+                if (!selectedWord) return;
+                setIsRecording(true);
+                audioChunks.current = [];
+
+                try {
+                    // Only request permission if we don't already have an active stream
+                    if (!streamRef.current) {
+                        streamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    }
+                    
+                    mediaRecorder.current = new MediaRecorder(streamRef.current);
+                    
+                    mediaRecorder.current.ondataavailable = event => {
+                        audioChunks.current.push(event.data);
+                    };
+
+                    mediaRecorder.current.onstop = () => {
+                        const audioBlob = new Blob(audioChunks.current, { type: 'audio/webm' });
+                        const audioUrl = URL.createObjectURL(audioBlob);
+                        setRecordedAudio(prev => ({ ...prev, [selectedWord.id]: audioUrl }));
+                        setCompletedWords(prev => ({ ...prev, [selectedWord.id]: true }));
+                    };
+
+                    mediaRecorder.current.start();
+                } catch (err) {
+                    console.error("Mic access denied or not supported.", err);
+                    // Mock recording success if device blocks it (for kids)
+                    setTimeout(() => {
+                        setCompletedWords(prev => ({ ...prev, [selectedWord.id]: true }));
+                    }, 1000);
+                }
+            };
+
+            const stopRecording = () => {
+                if (mediaRecorder.current && mediaRecorder.current.state === "recording") {
+                    mediaRecorder.current.stop();
+                    // CRITICAL FIX: Do NOT stop the stream tracks here. Keeping them open
+                    // prevents the browser from repeatedly asking for microphone permissions
+                    // and instantly prepares the media for playback without hardware delay!
+                }
+                setIsRecording(false);
+            };
+
+            const playBack = () => {
+                if (recordedAudio[selectedWord.id]) {
+                    const audio = new Audio(recordedAudio[selectedWord.id]);
+                    audio.play().catch(e => console.error("Playback failed:", e));
+                }
+            };
+
+            const isAllCompleted = completedWords.school && completedWords.home;
+
+            return (
+                <div className="flex flex-col h-screen p-4 md:p-8">
+                    <div className="text-center mb-6">
+                        <h2 className="text-2xl md:text-3xl font-bold text-green-800">
+                            Please select a word card and record your own voice.
+                        </h2>
+                    </div>
+
+                    <div className="flex flex-col md:flex-row flex-1 gap-6">
+                        {/* Left: Cards */}
+                        <div className="flex flex-row md:flex-col gap-4 md:w-1/3 justify-center items-center">
+                            {WORDS.map(word => (
+                                <div 
+                                    key={word.id}
+                                    className={`spring-card p-4 text-center cursor-pointer transition-all w-48 md:w-64
+                                        ${selectedWord?.id === word.id ? 'ring-4 ring-pink-400 scale-105' : 'hover:scale-105'}
+                                        ${completedWords[word.id] ? 'bg-green-50' : 'bg-white'}`}
+                                    onClick={() => handleCardClick(word)}
+                                >
+                                    <div className="text-6xl md:text-8xl mb-2">{word.emoji}</div>
+                                    <div className="border-t-2 border-dashed border-gray-200 pt-2">
+                                        <div className="text-2xl font-bold text-red-600">{word.hanzi}</div>
+                                        <div className="text-lg text-gray-600">{word.pinyin}</div>
+                                        <div className="text-md text-blue-600 font-bold mt-1">{word.en}</div>
+                                        <div className="text-md text-emerald-600 font-bold">{word.ar}</div>
+                                    </div>
+                                    {completedWords[word.id] && (
+                                        <div className="absolute top-2 right-2 text-2xl">✅</div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Right: Record Area */}
+                        <div className="spring-card flex-1 flex flex-col items-center justify-center p-6 relative bg-white/80">
+                            {selectedWord ? (
+                                <>
+                                    <div className="text-center mb-10 anim-pop">
+                                        <div className="text-9xl mb-4">{selectedWord.emoji}</div>
+                                        <div className="text-5xl font-black text-red-600 tracking-wider">{selectedWord.hanzi}</div>
+                                        <div className="text-3xl text-gray-500 mt-2">{selectedWord.pinyin}</div>
+                                    </div>
+
+                                    <div className="relative mb-8">
+                                        <button
+                                            onPointerDown={startRecording}
+                                            onPointerUp={stopRecording}
+                                            onPointerLeave={stopRecording}
+                                            className={`rounded-full w-32 h-32 flex items-center justify-center text-5xl transition-colors
+                                                ${isRecording ? 'bg-pink-500 text-white anim-pulse' : 'bg-pink-100 text-pink-500 hover:bg-pink-200'}`}
+                                            style={{ touchAction: 'none' }}
+                                        >
+                                            🎤
+                                        </button>
+                                        <div className="text-center mt-4 text-gray-500 font-bold">Hold to Record</div>
+                                    </div>
+
+                                    {(completedWords[selectedWord.id] || recordedAudio[selectedWord.id]) && (
+                                        <button 
+                                            onClick={playBack}
+                                            className="px-6 py-3 bg-blue-100 text-blue-700 rounded-full font-bold text-xl hover:bg-blue-200 transition-colors shadow-sm flex items-center gap-2"
+                                        >
+                                            ▶ Play Back
+                                        </button>
+                                    )}
+                                </>
+                            ) : (
+                                <div className="text-3xl text-gray-400 font-bold text-center opacity-50">
+                                    👈 Click a card to start
+                                </div>
+                            )}
+
+                            {isAllCompleted && (
+                                <button 
+                                    onClick={onComplete}
+                                    className="absolute bottom-6 right-6 text-6xl hover:scale-110 transition-transform cursor-pointer anim-pop"
+                                >
+                                    👉
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 3. Level 2: Whack-a-Mole
+        const LevelTwo = ({ onComplete }) => {
+            const [moles, setMoles] = useState([null, null, null]); // null or word object
+            const [score, setScore] = useState(0);
+            const [isHitting, setIsHitting] = useState(false);
+            const totalToWin = 10;
+
+            const wordSequence = useRef([]);
+            const holeSequence = useRef([]);
+            const lastHole = useRef(-1);
+
+            // Shuffles an array in place
+            const shuffleArray = (array) => {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            };
+
+            // Deck mechanism for Words: guarantees exactly 50/50 probability over time
+            const getNextWord = () => {
+                if (wordSequence.current.length === 0) {
+                    let chunk = [];
+                    // Generate 5 of each (10 total) and shuffle them
+                    for(let i=0; i<5; i++) {
+                        chunk.push(WORDS[0]);
+                        chunk.push(WORDS[1]);
+                    }
+                    wordSequence.current = shuffleArray(chunk);
+                }
+                return wordSequence.current.shift();
+            };
+
+            // Deck mechanism for Holes: guarantees even distribution and prevents consecutive same holes
+            const getNextHole = () => {
+                if (holeSequence.current.length === 0) {
+                    let chunk = [0, 1, 2];
+                    chunk = shuffleArray(chunk);
+                    // Prevent consecutive same hole between deck refills
+                    if (chunk[0] === lastHole.current) {
+                        // Swap with the last element
+                        [chunk[0], chunk[2]] = [chunk[2], chunk[0]];
+                    }
+                    holeSequence.current = chunk;
+                }
+                const nextHole = holeSequence.current.shift();
+                lastHole.current = nextHole;
+                return nextHole;
+            };
+
+            useEffect(() => {
+                if (score >= totalToWin) return;
+
+                const interval = setInterval(() => {
+                    const newMoles = [null, null, null];
+                    
+                    const nextHole = getNextHole();
+                    const nextWord = getNextWord();
+                    
+                    newMoles[nextHole] = nextWord;
+
+                    setMoles(newMoles);
+
+                    // Clear after 1.5s
+                    setTimeout(() => {
+                        setMoles([null, null, null]);
+                    }, 1500);
+
+                }, 2000);
+
+                return () => clearInterval(interval);
+            }, [score]);
+
+            const hitMole = (index, word) => {
+                if (!word) return;
+                
+                setIsHitting(true);
+                setTimeout(() => setIsHitting(false), 100); 
+
+                speakText(word.hanzi);
+                
+                // Hide mole
+                const newMoles = [...moles];
+                newMoles[index] = null;
+                setMoles(newMoles);
+                
+                setScore(s => Math.min(s + 1, totalToWin));
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-between h-screen p-8">
+                    
+                    <div className="text-center mb-4 mt-2">
+                        <h2 className="text-2xl md:text-3xl font-bold text-green-800 bg-white inline-block px-8 py-3 rounded-full shadow-sm border-2 border-green-200">
+                            I can play whack-a-mole!
+                        </h2>
+                    </div>
+
+                    <div className="w-full max-w-2xl bg-white rounded-full h-8 mb-4 border-4 border-green-200 overflow-hidden relative shadow-inner">
+                        <div 
+                            className="h-full bg-gradient-to-r from-green-300 to-green-500 transition-all duration-300 ease-out"
+                            style={{ width: `${(score / totalToWin) * 100}%` }}
+                        ></div>
+                        <div className="absolute inset-0 flex items-center justify-center font-black text-green-900 text-sm">
+                            {score} / {totalToWin}
+                        </div>
+                    </div>
+
+                    <div className="flex-1 w-full flex items-center justify-center">
+                        <div className="flex justify-center gap-4 md:gap-12 w-full max-w-4xl">
+                            {[0, 1, 2].map(index => (
+                                <div key={index} className="relative w-28 h-40 md:w-48 md:h-64 flex flex-col justify-end">
+                                    {/* The Mole */}
+                                    <div 
+                                        className="absolute bottom-4 left-0 w-full flex justify-center z-10"
+                                        style={{ pointerEvents: moles[index] ? 'auto' : 'none' }}
+                                    >
+                                        <div 
+                                            onPointerDown={() => hitMole(index, moles[index])}
+                                            className={`text-6xl md:text-8xl transition-transform duration-200 cursor-pointer
+                                                ${moles[index] ? 'translate-y-0 scale-100' : 'translate-y-32 scale-0 opacity-0'}`}
+                                        >
+                                            {moles[index]?.emoji}
+                                        </div>
+                                    </div>
+                                    
+                                    {/* The Hole Line */}
+                                    <div className="w-full h-3 md:h-4 bg-green-900 rounded-full z-20 shadow-md"></div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="h-24 flex items-center justify-center w-full">
+                        {score >= totalToWin && (
+                            <button 
+                                onClick={onComplete}
+                                className="text-6xl hover:scale-110 transition-transform cursor-pointer anim-pop"
+                            >
+                                👉
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // 4. Level 3: Listen & Choose
+        const LevelThree = ({ onComplete }) => {
+            const [currentQ, setCurrentQ] = useState(0);
+            const [shakeIndex, setShakeIndex] = useState(null);
+
+            const options = [
+                { id: 'school', emoji: '🏫' },
+                { id: 'home', emoji: '🏠' },
+                { id: 'supermarket', emoji: '🛒' } // Distractor
+            ];
+
+            const handleOptionClick = (opt, index) => {
+                if (opt.id === WORDS[currentQ].id) {
+                    // Correct!
+                    if (currentQ === 0) {
+                        setCurrentQ(1);
+                    } else {
+                        onComplete();
+                    }
+                } else {
+                    // Wrong!
+                    playBeep();
+                    setShakeIndex(index);
+                    setTimeout(() => setShakeIndex(null), 500);
+                }
+            };
+
+            const playTargetAudio = () => {
+                speakText(WORDS[currentQ].hanzi);
+            };
+
+            // Auto play audio when question loads
+            useEffect(() => {
+                setTimeout(playTargetAudio, 500);
+            }, [currentQ]);
+
+            return (
+                <div className="flex flex-col h-screen p-4 md:p-8 max-w-4xl mx-auto w-full">
+                    <div className="text-center mb-10">
+                        <h2 className="text-2xl md:text-3xl font-bold text-green-800 bg-white inline-block px-8 py-3 rounded-full shadow-sm border-2 border-green-200">
+                            Listen to the recording and choose the correct answer.
+                        </h2>
+                    </div>
+
+                    <div className="flex flex-col flex-1 gap-12">
+                        {/* Top: Word & Audio */}
+                        <div className="spring-card p-10 flex flex-col items-center justify-center flex-1">
+                            <button 
+                                onClick={playTargetAudio}
+                                className="w-32 h-32 rounded-full bg-yellow-100 text-yellow-500 text-6xl flex items-center justify-center hover:bg-yellow-200 transition-colors mb-8 shadow-md"
+                            >
+                                🔊
+                            </button>
+                            <div className="text-7xl font-black text-gray-800 mb-2">{WORDS[currentQ].hanzi}</div>
+                            <div className="text-4xl text-gray-500">{WORDS[currentQ].pinyin}</div>
+                        </div>
+
+                        {/* Bottom: Options */}
+                        <div className="flex justify-center gap-6 md:gap-12 pb-10">
+                            {options.map((opt, i) => (
+                                <div 
+                                    key={opt.id}
+                                    onClick={() => handleOptionClick(opt, i)}
+                                    className={`spring-card w-28 h-28 md:w-40 md:h-40 flex items-center justify-center text-6xl md:text-8xl cursor-pointer hover:scale-110 transition-transform shadow-md bg-white
+                                        ${shakeIndex === i ? 'anim-shake border-red-500 bg-red-50' : ''}`}
+                                >
+                                    {opt.emoji}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 5. Certificate Screen
+        const Certificate = ({ userData }) => {
+            const certRef = useRef(null);
+
+            const downloadCert = async () => {
+                if (certRef.current) {
+                    const canvas = await html2canvas(certRef.current, { backgroundColor: null });
+                    const link = document.createElement('a');
+                    link.download = `Certificate_${userData.name}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                }
+            };
+
+            // Play the cheer sound once upon reaching the certificate stage
+            useEffect(() => {
+                playCheerSound();
+            }, []);
+
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen p-4 overflow-hidden relative bg-blue-50">
+                    
+                    <div 
+                        ref={certRef}
+                        className="spring-card p-12 max-w-2xl w-full text-center relative z-10 bg-white/95 backdrop-blur shadow-2xl border-yellow-300 border-8 border-double"
+                    >
+                        <div className="text-9xl mb-6 anim-pop">🏆</div>
+                        <h1 className="text-5xl font-black text-yellow-600 mb-8 uppercase tracking-widest">
+                            Congratulations!
+                        </h1>
+                        <p className="text-2xl text-gray-600 font-bold mb-2">This is awarded to</p>
+                        <h2 className="text-4xl font-black text-green-700 mb-8 pb-4 border-b-4 border-green-200">
+                            {userData.name}
+                        </h2>
+                        <div className="text-2xl font-bold text-gray-500 bg-gray-100 inline-block px-8 py-2 rounded-full">
+                            Class: {userData.class}
+                        </div>
+                    </div>
+
+                    <button 
+                        onClick={downloadCert}
+                        className="mt-12 px-8 py-4 bg-green-500 text-white rounded-full font-black text-2xl hover:bg-green-600 transition-colors shadow-lg z-10 flex items-center gap-3 anim-pulse"
+                    >
+                        <span>💾</span> Download Certificate
+                    </button>
+                </div>
+            );
+        };
+
+        // Main App Container
+        const App = () => {
+            const [stage, setStage] = useState('login'); // login, lvl1, lvl2, lvl3, cert
+            const [userData, setUserData] = useState({ class: '', name: '' });
+
+            const handleLogin = (cls, name) => {
+                setUserData({ class: cls, name: name });
+                setStage('lvl1');
+            };
+
+            return (
+                <div className="min-h-screen">
+                    {stage === 'login' && <LoginScreen onStart={handleLogin} />}
+                    {stage === 'lvl1' && <LevelOne onComplete={() => setStage('lvl2')} />}
+                    {stage === 'lvl2' && <LevelTwo onComplete={() => setStage('lvl3')} />}
+                    {stage === 'lvl3' && <LevelThree onComplete={() => setStage('cert')} />}
+                    {stage === 'cert' && <Certificate userData={userData} />}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
